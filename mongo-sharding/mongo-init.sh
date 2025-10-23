@@ -11,8 +11,8 @@ rs.initiate({
 });
 EOF
 
-echo "Ожидаем 1 секунду"
-sleep 1
+echo "Ожидаем 3 секунды"
+sleep 3
 
 echo "Инициализация шарда №1"
 docker compose exec -T mongodb-shard1 mongosh <<EOF
@@ -24,8 +24,8 @@ rs.initiate({
 });
 EOF
 
-echo "Ожидаем 1 секунду"
-sleep 1
+echo "Ожидаем 3 секунды"
+sleep 3
 
 echo "Инициализация шарда №2"
 docker compose exec -T mongodb-shard2 mongosh <<EOF
