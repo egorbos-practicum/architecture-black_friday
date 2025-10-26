@@ -1,0 +1,69 @@
+name: mongo-sharding
+services:
+  mongodb-config:
+    container_name: mongodb-config
+    image: dh-mirror.gitverse.ru/mongo:latest
+    command: ["--configsvr", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27016:27017"
+    volumes:
+      - mongodb-config_data:/data/db
+      - mongodb-config_config:/data/configdb
+    networks:
+      - mongodb-network
+
+  mongodb-shard1:
+    container_name: mongodb-shard1
+    image: dh-mirror.gitverse.ru/mongo:latest
+    command: ["--shardsvr", "--replSet", "rs1", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - mongodb-shard1_data:/data/db
+    networks:
+      - mongodb-network
+
+  mongodb-shard2:
+    container_name: mongodb-shard2
+    image: dh-mirror.gitverse.ru/mongo:latest
+    command: ["--shardsvr", "--replSet", "rs2", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - mongodb-shard2_data:/data/db
+    networks:
+      - mongodb-network
+
+  mongodb-router:
+    container_name: mongodb-router
+    image: dh-mirror.gitverse.ru/mongo:latest
+    command: ["mongos", "--configdb", "rs0/mongodb-config:27017", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    depends_on:
+      - mongodb-config
+      - mongodb-shard1
+      - mongodb-shard2
+    networks:
+      - mongodb-network
+
+  app:
+    container_name: app
+    build: 
+      context: ../api_app
+      dockerfile: Dockerfile
+    depends_on:
+      - mongodb-router
+    ports:
+      - 8080:8080
+    environment:
+      MONGODB_URL: "mongodb://mongodb-router"
+      MONGODB_DATABASE_NAME: "somedb"
+    networks:
+      - mongodb-network
+
+volumes:
+  mongodb-config_data:
+  mongodb-config_config:
+  mongodb-shard1_data:
+  mongodb-shard2_data:
+
+networks:
+  mongodb-network:
+    driver: bridge
